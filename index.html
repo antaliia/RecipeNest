@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>RecipeNest</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap');
+        body { font-family: 'Nunito', sans-serif; background: #FFF9F8; min-height: 100vh; padding-bottom: 100px; }
+        .soft-card { background: white; border-radius: 25px; border: 1px solid rgba(255,182,193,0.1); box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+        .nav-active { color: #fb7185; }
+        .btn-grad { background: linear-gradient(135deg, #fda085 0%, #f6d365 100%); }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="p-6 pt-12 max-w-md mx-auto">
+        <header class="flex justify-between items-center mb-8">
+            <h1 id="pageTitle" class="text-3xl font-800 text-slate-800">RecipeNest</h1>
+            <button onclick="actionBtn()" class="btn-grad text-white w-10 h-10 rounded-full flex items-center justify-center shadow-lg">+</button>
+        </header>
+
+        <div id="content" class="space-y-4">
+            </div>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-rose-50 p-4 flex justify-around text-[10px] font-bold uppercase tracking-wider text-slate-400 z-50">
+        <button onclick="switchTab('recipes')" id="tab-recipes" class="nav-active flex flex-col items-center gap-1"><span>Рецепти</span></button>
+        <button onclick="switchTab('ideas')" id="tab-ideas" class="flex flex-col items-center gap-1"><span>Ідеї</span></button>
+        <button onclick="switchTab('products')" id="tab-products" class="flex flex-col items-center gap-1"><span>Продукти</span></button>
+        <button onclick="switchTab('notes')" id="tab-notes" class="flex flex-col items-center gap-1"><span>Нотатки</span></button>
+    </nav>
+
+    <div id="modal" class="fixed inset-0 bg-black/20 backdrop-blur-sm hidden z-[100] items-end">
+        <div class="bg-white w-full rounded-t-[40px] p-8 shadow-2xl">
+            <input type="text" id="inputName" placeholder="Назва..." class="w-full p-4 mb-4 rounded-2xl bg-rose-50/30 border-none outline-none focus:ring-2 focus:ring-rose-200">
+            <textarea id="inputText" placeholder="Деталі..." rows="5" class="w-full p-4 mb-6 rounded-2xl bg-rose-50/30 border-none outline-none focus:ring-2 focus:ring-rose-200"></textarea>
+            <div class="flex gap-4">
+                <button onclick="closeM()" class="flex-1 p-4 text-slate-400 font-bold">Назад</button>
+                <button onclick="save()" class="flex-1 btn-grad p-4 rounded-2xl text-white font-bold">Зберегти</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'recipes';
+        let db = JSON.parse(localStorage.getItem('rn_data')) || { recipes: [], ideas: [], products: [], notes: "" };
+
+        function switchTab(t) {
+            currentTab = t;
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active'));
+            document.getElementById('tab-'+t).classList.add('nav-active');
+            render();
+        }
+
+        function actionBtn() {
+            if(currentTab === 'notes') return;
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+        }
+
+        function closeM() { document.getElementById('modal').classList.add('hidden'); }
+
+        function save() {
+            const name = document.getElementById('inputName').value;
+            const text = document.getElementById('inputText').value;
+            if(!name) return;
+            db[currentTab].unshift({ name, text });
+            localStorage.setItem('rn_data', JSON.stringify(db));
+            closeM();
+            render();
+        }
+
+        function del(idx) {
+            if(confirm('Видалити?')) {
+                db[currentTab].splice(idx, 1);
+                localStorage.setItem('rn_data', JSON.stringify(db));
+                render();
+            }
+        }
+
+        function render() {
+            const cont = document.getElementById('content');
+            cont.innerHTML = '';
+            
+            if(currentTab === 'notes') {
+                cont.innerHTML = `<textarea oninput="saveNotes(this.value)" class="w-full h-64 p-6 soft-card border-none outline-none" placeholder="Ваші сімейні нотатки...">${db.notes}</textarea>`;
+                return;
+            }
+
+            db[currentTab].forEach((item, i) => {
+                cont.innerHTML += `
+                    <div class="soft-card p-6">
+                        <h3 class="font-800 text-lg mb-2">${item.name}</h3>
+                        <p class="text-slate-500 text-sm whitespace-pre-line">${item.text}</p>
+                        <button onclick="del(${i})" class="text-[10px] mt-4 text-rose-200 uppercase tracking-widest">Видалити</button>
+                    </div>
+                `;
+            });
+        }
+
+        function saveNotes(val) {
+            db.notes = val;
+            localStorage.setItem('rn_data', JSON.stringify(db));
+        }
+
+        render();
+    </script>
+</body>
+</html>
